@@ -16,6 +16,55 @@ Tested On: <br />
 <a href="https://pytorch.org/"><img src="https://img.shields.io/badge/PyTorch-v2.0+-red.svg?logo=PyTorch&style=for-the-badge" /></a>
 <a href="#"><img src="https://img.shields.io/badge/python-v3.8+-blue.svg?logo=python&style=for-the-badge" /></a>
 
+## Live camera viewer and wrench inference
+
+From this directory (`src/gelslim_shear`), run:
+
+```bash
+# Four shear images only (default: 18x18 field, camera 0)
+python run.py
+
+# Enable wrench inference and force/torque history on the right
+python run.py --wrench
+
+# Replace the saved unloaded reference, then start wrench inference
+python run.py --wrench --calibrate
+
+# Explicitly disable wrench inference, with a denser shear field
+python run.py --no-wrench --field-size 30x30
+
+# Optional controls
+python run.py --wrench --device auto --history-seconds 20 --display-size 450
+python run.py --wrench --checkpoint ../../checkpoints/wrench_regression_model.pth
+```
+
+Keep the sensor unloaded when starting with `--calibrate`. After 30 camera warm-up
+frames, it overwrites `no_shear_image.png` beside `run.py` and continues into the
+viewer. Normal runs load that saved reference. If it is missing, the first live
+frame is used as a temporary reference. Calibration works with or without `--wrench`.
+
+`--wrench` finds the repository checkpoint independently of the working directory.
+The included `checkpoints/wrench_regression_model.pth` expects a **2 x 30 x 30**
+field (`u`, then `v`) and produces `[Fx, Fy, Fz, Tx, Ty, Tz]`. The viewer selects
+30x30 automatically when inference is enabled. An explicit incompatible
+`--field-size` is rejected before the camera opens; the input is not silently resized.
+
+The right column contains force (N) and torque (N m) plots with X/Y/Z traces,
+latest values, and elapsed time in seconds. History defaults to the last 10 seconds.
+Predictions use the same sign inversion as the ROS wrench publisher, but omit its
+2 N deadband so small predictions remain visible. They use the checkpoint's raw
+input scale, without additional normalization or zero-offset correction.
+
+`--device auto` chooses CUDA, then Apple MPS, then CPU for the neural network.
+`--device mps` explicitly requests the Apple GPU and reports an error if unavailable.
+PyTorch also runs on CPU; `torch` is the library, not a device name. Optical flow and
+image processing remain on CPU because they use OpenCV/NumPy. The startup messages
+report the shear and inference devices separately.
+
+`--display-size` controls each image tile (default: 750 pixels); the single window
+is resizable. `--camera-index` defaults to 0. Press **q** in the window to quit.
+Use `python run.py --help` for all options.
+
 ## Installation
 
 1. [Install PyTorch](https://pytorch.org/get-started/locally/)
