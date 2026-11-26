@@ -46,13 +46,20 @@ class WrenchHistory:
             left, right = round(100 * scale), width - round(30 * scale)
             top = offset + round(135 * scale)
             bottom = (group + 1) * (height // 2) - round(70 * scale)
+            data = values[:, group * 3:group * 3 + 3]
+            total = f'{np.linalg.norm(data[-1].astype(np.float64)):.3f}' if len(data) else '--'
+            heading = f'{title} ({unit}) | Norm: {total}'
+            heading_font = 0.5 * heading_scale
+            padding = round(8 * heading_scale)
+            text_width = cv2.getTextSize(heading, cv2.FONT_HERSHEY_SIMPLEX, heading_font, 1)[0][0]
+            if text_width > width - 2 * padding:
+                heading_font *= (width - 2 * padding) / text_width
             # Match the image panels' header height, background, and typography.
             canvas[offset:offset + heading_height] = 32
-            cv2.putText(canvas, f'{title} ({unit})',
-                        (round(8 * heading_scale), offset + round(18 * heading_scale)),
-                        cv2.FONT_HERSHEY_SIMPLEX, 0.5 * heading_scale,
+            cv2.putText(canvas, heading,
+                        (padding, offset + round(18 * heading_scale)),
+                        cv2.FONT_HERSHEY_SIMPLEX, heading_font,
                         (255, 255, 255), 1, cv2.LINE_AA)
-            data = values[:, group * 3:group * 3 + 3]
             for axis, color in enumerate(colors):
                 latest = f'{data[-1, axis]:.3f}' if len(data) else '--'
                 text(f'{"XYZ"[axis]}: {latest}', (20 + 240 * axis) * scale,
